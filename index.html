@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Turbo Trail - Neon Bike Racing</title>
+<title>Royal Trail - Indian Bike Racing</title>
 <style>
 :root{--cyan:#34e7ff;--yellow:#ffd43b;--pink:#ff4fa3}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -40,7 +40,7 @@ input[type=range]{width:100%}select{width:100%;padding:9px;border-radius:8px}
 <div id="bars" class="bars" style="display:none"><div>FUEL</div><div class="bar"><i id="fuelFill"></i></div><div>NITRO</div><div class="bar"><i id="nitroFill"></i></div></div>
 <div id="touch" class="touch"><div class="cluster"><button data-key="ArrowLeft">LEAN<br>L</button><button data-key="ArrowRight">LEAN<br>R</button></div><div class="cluster"><button data-key="ArrowDown">BRAKE</button><button data-key="ArrowUp">GAS</button><button data-key="ShiftLeft">NITRO</button><button data-key="KeyQ">AIR</button><button data-key="KeyH">HORN</button></div></div>
 <div id="toast"></div>
-<div id="main" class="screen"><div class="panel"><h1>TURBO TRAIL</h1><p class="tag">NEON BIKE RACING</p><div class="row"><button id="play">PLAY</button><button id="levels">LEVEL SELECT</button></div><div class="row" style="margin-top:12px"><button id="garage" class="secondary">GARAGE / UPGRADES</button><button id="settings" class="secondary">SETTINGS</button></div><div class="row" style="margin-top:12px"><button id="how" class="small">HOW TO PLAY</button></div></div></div>
+<div id="main" class="screen"><div class="panel"><h1>ROYAL TRAIL</h1><p class="tag">INDIAN BIKE RACING</p><div class="row"><button id="play">PLAY</button><button id="levels">LEVEL SELECT</button></div><div class="row" style="margin-top:12px"><button id="garage" class="secondary">GARAGE / UPGRADES</button><button id="settings" class="secondary">SETTINGS</button></div><div class="row" style="margin-top:12px"><button id="how" class="small">HOW TO PLAY</button></div></div></div>
 <div id="levelScreen" class="screen hidden"><div class="panel"><h2>SELECT A TRAIL</h2><div id="levelList" class="row"></div><button id="levelBack" class="secondary">BACK</button></div></div>
 <div id="garageScreen" class="screen hidden"><div class="panel"><h2>GARAGE</h2><div id="bikeList" class="row"></div><div id="upgradeList" class="row"></div><p id="coinBank"></p><button id="garageBack" class="secondary">BACK</button></div></div>
 <div id="settingsScreen" class="screen hidden"><div class="panel"><h2>SETTINGS</h2><label>Difficulty<select id="difficulty"><option>Easy</option><option selected>Normal</option><option>Hard</option></select></label><label>Volume<input id="volume" type="range" min="0" max="1" step=".05" value=".55"></label><label>Palette<select id="palette"><option value="normal">Normal</option><option value="cb">Colorblind</option></select></label><label>Gas key<input id="gasKey" maxlength="1" value="W"></label><label>Brake key<input id="brakeKey" maxlength="1" value="S"></label><button id="settingsBack">SAVE & BACK</button></div></div>
@@ -154,7 +154,7 @@ function drawBike(b){
  ctx.strokeStyle="#ff4fa3";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(10,-31);ctx.lineTo(36,-35);ctx.stroke();
  ctx.restore()
 }
-function drawPreview(){ctx.fillStyle="#34e7ff";ctx.font="900 54px system-ui";ctx.fillText("TURBO TRAIL",50,90);ctx.fillStyle="#ffd43b";ctx.font="20px system-ui";ctx.fillText("NEON BIKE RACING",54,125);ctx.save();ctx.translate(W*.65,H*.58);ctx.rotate(Math.sin(performance.now()/1000)*.08);drawBike({x:0,y:0,angle:0});ctx.restore()}
+function drawPreview(){ctx.fillStyle="#34e7ff";ctx.font="900 54px system-ui";ctx.fillText("ROYAL TRAIL",50,90);ctx.fillStyle="#ffd43b";ctx.font="20px system-ui";ctx.fillText("INDIAN BIKE RACING",54,125);ctx.save();ctx.translate(W*.65,H*.58);ctx.rotate(Math.sin(performance.now()/1000)*.08);drawBike({x:0,y:0,angle:0});ctx.restore()}
 function updateHUD(){if(!state.playing)return;let b=state.bike;document.getElementById("speed").textContent=Math.floor(Math.abs(b.vx)*.45)+" KM/H";document.getElementById("distance").textContent=Math.floor(state.distance)+"m";document.getElementById("coins").textContent="COINS "+state.coins;document.getElementById("timer").textContent=fmt(state.time);document.getElementById("score").textContent="SCORE "+Math.floor(state.score);document.getElementById("combo").textContent="x"+state.combo.toFixed(1);document.getElementById("fuelFill").style.width=b.fuel+"%";document.getElementById("nitroFill").style.width=b.nitro+"%"}
 /* === UI === */
 function buildLevels(){let q=document.getElementById("levelList");q.innerHTML="";LEVELS.forEach((l,i)=>{let b=document.createElement("button");b.textContent=l.name+(save.best[l.name]?" ★":"");b.onclick=()=>startGame(i,false);q.appendChild(b)});let e=document.createElement("button");e.textContent="ENDLESS";e.onclick=()=>startGame(0,true);q.appendChild(e)}
