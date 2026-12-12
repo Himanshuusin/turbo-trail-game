@@ -147,11 +147,21 @@ function drawBike(b){
  ctx.strokeStyle="#dbe3e8";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(17,-20);ctx.lineTo(35,-34);ctx.lineTo(45,-34);ctx.stroke();
  ctx.fillStyle="#fff4bd";ctx.beginPath();ctx.arc(45,-36,7,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#dbe3e8";ctx.lineWidth=3;ctx.stroke();
  ctx.strokeStyle="#dbe3e8";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-10,7);ctx.quadraticCurveTo(18,27,44,20);ctx.stroke();
- // Upright rider
- ctx.fillStyle="#ffd43b";ctx.beginPath();ctx.arc(-7,-49,13,0,Math.PI*2);ctx.fill();
- ctx.fillStyle="#111";ctx.fillRect(-17,-57,26,7);
- ctx.fillStyle="#ff4fa3";ctx.beginPath();ctx.moveTo(-15,-38);ctx.lineTo(12,-38);ctx.lineTo(22,-17);ctx.lineTo(4,-14);ctx.lineTo(-20,-29);ctx.closePath();ctx.fill();
- ctx.strokeStyle="#ff4fa3";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(10,-31);ctx.lineTo(36,-35);ctx.stroke();
+ // Stylized Brad Pitt-inspired rider
+ ctx.fillStyle="#d8a17c";ctx.beginPath();ctx.arc(-7,-49,14,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#b9a36d";ctx.beginPath();ctx.moveTo(-21,-52);ctx.bezierCurveTo(-18,-68,-2,-70,8,-59);ctx.bezierCurveTo(12,-55,11,-48,8,-43);ctx.bezierCurveTo(3,-50,-8,-54,-21,-52);ctx.fill();
+ ctx.fillStyle="#7b5a3f";ctx.beginPath();ctx.moveTo(-18,-48);ctx.bezierCurveTo(-13,-40,-3,-37,7,-43);ctx.bezierCurveTo(10,-46,8,-51,5,-52);ctx.bezierCurveTo(2,-45,-11,-44,-18,-48);ctx.fill();
+ ctx.fillStyle="#111";ctx.fillRect(-18,-54,10,5);ctx.fillRect(2,-54,10,5);
+ ctx.strokeStyle="#dbe3e8";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-17,-54);ctx.lineTo(-8,-54);ctx.moveTo(2,-54);ctx.lineTo(12,-54);ctx.moveTo(-8,-52);ctx.lineTo(2,-52);ctx.stroke();
+ ctx.strokeStyle="#d8a17c";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-7,-48);ctx.lineTo(-10,-43);ctx.lineTo(-5,-42);ctx.stroke();
+ ctx.strokeStyle="#f1c5a7";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-14,-39);ctx.quadraticCurveTo(-7,-35,1,-40);ctx.stroke();
+ // Leather jacket and arms
+ ctx.fillStyle="#1a1b1d";ctx.beginPath();ctx.moveTo(-18,-38);ctx.lineTo(8,-38);ctx.lineTo(21,-18);ctx.lineTo(5,-13);ctx.lineTo(-21,-29);ctx.closePath();ctx.fill();
+ ctx.strokeStyle="#c5a46f";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-8,-36);ctx.lineTo(-3,-15);ctx.moveTo(2,-36);ctx.lineTo(9,-16);ctx.stroke();
+ ctx.strokeStyle="#1a1b1d";ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(8,-31);ctx.lineTo(35,-35);ctx.stroke();
+ ctx.fillStyle="#d8a17c";ctx.beginPath();ctx.arc(35,-35,5,0,Math.PI*2);ctx.fill();
+ // Name badge
+ ctx.fillStyle="#dce3e6";ctx.fillRect(-15,-29,18,8);ctx.fillStyle="#111";ctx.font="bold 5px sans-serif";ctx.textAlign="center";ctx.fillText("BRAD PITT",-6,-23);
  ctx.restore()
 }
 function drawPreview(){ctx.fillStyle="#34e7ff";ctx.font="900 54px system-ui";ctx.fillText("ROYAL TRAIL",50,90);ctx.fillStyle="#ffd43b";ctx.font="20px system-ui";ctx.fillText("INDIAN BIKE RACING",54,125);ctx.save();ctx.translate(W*.65,H*.58);ctx.rotate(Math.sin(performance.now()/1000)*.08);drawBike({x:0,y:0,angle:0});ctx.restore()}
