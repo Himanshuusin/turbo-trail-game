@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Turbo Trail - Neon Bike Racing</title>
+<style>
+:root{--cyan:#34e7ff;--yellow:#ffd43b;--pink:#ff4fa3}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030711;color:#fff;font-family:system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#07101fdd,#16103bdd);z-index:3;transition:.25s}
+.screen.hidden{opacity:0;pointer-events:none;transform:scale(1.03)}
+.panel{width:min(92vw,760px);max-height:92vh;overflow:auto;text-align:center;padding:24px;background:#101b35e8;border:2px solid #34e7ff66;border-radius:22px}
+h1{font-size:clamp(42px,8vw,82px);margin:0;color:var(--yellow);text-shadow:0 4px var(--pink)}
+h2{margin:8px 0 18px;color:var(--cyan)}.tag{color:#b7c8e8;letter-spacing:.12em}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+button{min-width:170px;padding:13px 18px;border:0;border-radius:12px;background:linear-gradient(var(--cyan),#1684ca);color:#04101a;font-weight:900;font-size:16px;cursor:pointer}
+button.secondary{background:linear-gradient(var(--pink),#b51d72);color:#fff}
+button.small{min-width:110px;padding:10px}
+label{display:block;margin:12px auto;text-align:left;width:min(440px,90%)}
+input[type=range]{width:100%}select{width:100%;padding:9px;border-radius:8px}
+.hud{position:fixed;left:0;right:0;top:0;z-index:2;display:flex;justify-content:space-between;padding:10px 14px;pointer-events:none;text-shadow:0 2px #000;font-weight:800}
+.hud .box{background:#07101fbb;border:1px solid #34e7ff55;border-radius:10px;padding:7px 12px}
+.bars{position:fixed;left:14px;bottom:15px;z-index:2;width:min(260px,45vw)}
+.bar{height:14px;background:#111;border:2px solid #fff;border-radius:8px;overflow:hidden;margin-top:5px}
+.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--pink),var(--yellow))}
+#nitroFill{background:linear-gradient(90deg,var(--cyan),#5cffb5)}
+.touch{position:fixed;z-index:2;left:0;right:0;bottom:20px;display:none;justify-content:space-between;padding:0 18px;pointer-events:none}
+.touch .cluster{display:flex;gap:10px}.touch button{pointer-events:auto;width:72px;height:72px;min-width:0;border-radius:50%;font-size:18px;padding:0;opacity:.78}
+#toast{position:fixed;top:17%;left:50%;transform:translate(-50%,-50%);z-index:4;font-size:clamp(24px,5vw,54px);font-weight:1000;color:var(--yellow);text-shadow:0 4px var(--pink);pointer-events:none}
+.colorblind{--cyan:#00b8ff;--yellow:#ffbf00;--pink:#d55e00}
+@media(pointer:coarse){.touch{display:flex}.hud{font-size:12px}.bars{bottom:105px}}
+@media(max-width:700px){.panel{padding:16px}button{min-width:140px}.touch button{width:62px;height:62px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud" class="hud" style="display:none"><div class="box"><span id="speed">0 KM/H</span> · <span id="distance">0m</span></div><div class="box"><span id="coins">COINS 0</span> · <span id="timer">00:00</span></div><div class="box"><span id="score">SCORE 0</span> · <span id="combo">x1</span></div></div>
+<div id="bars" class="bars" style="display:none"><div>FUEL</div><div class="bar"><i id="fuelFill"></i></div><div>NITRO</div><div class="bar"><i id="nitroFill"></i></div></div>
+<div id="touch" class="touch"><div class="cluster"><button data-key="ArrowLeft">LEAN<br>L</button><button data-key="ArrowRight">LEAN<br>R</button></div><div class="cluster"><button data-key="ArrowDown">BRAKE</button><button data-key="ArrowUp">GAS</button><button data-key="ShiftLeft">NITRO</button><button data-key="KeyQ">AIR</button><button data-key="KeyH">HORN</button></div></div>
+<div id="toast"></div>
+<div id="main" class="screen"><div class="panel"><h1>TURBO TRAIL</h1><p class="tag">NEON BIKE RACING</p><div class="row"><button id="play">PLAY</button><button id="levels">LEVEL SELECT</button></div><div class="row" style="margin-top:12px"><button id="garage" class="secondary">GARAGE / UPGRADES</button><button id="settings" class="secondary">SETTINGS</button></div><div class="row" style="margin-top:12px"><button id="how" class="small">HOW TO PLAY</button></div></div></div>
+<div id="levelScreen" class="screen hidden"><div class="panel"><h2>SELECT A TRAIL</h2><div id="levelList" class="row"></div><button id="levelBack" class="secondary">BACK</button></div></div>
+<div id="garageScreen" class="screen hidden"><div class="panel"><h2>GARAGE</h2><div id="bikeList" class="row"></div><div id="upgradeList" class="row"></div><p id="coinBank"></p><button id="garageBack" class="secondary">BACK</button></div></div>
+<div id="settingsScreen" class="screen hidden"><div class="panel"><h2>SETTINGS</h2><label>Difficulty<select id="difficulty"><option>Easy</option><option selected>Normal</option><option>Hard</option></select></label><label>Volume<input id="volume" type="range" min="0" max="1" step=".05" value=".55"></label><label>Palette<select id="palette"><option value="normal">Normal</option><option value="cb">Colorblind</option></select></label><label>Gas key<input id="gasKey" maxlength="1" value="W"></label><label>Brake key<input id="brakeKey" maxlength="1" value="S"></label><button id="settingsBack">SAVE & BACK</button></div></div>
+<div id="howScreen" class="screen hidden"><div class="panel"><h2>HOW TO PLAY</h2><p>Reach the finish, collect coins and fuel, and avoid crashing. Lean in the air to flip, hold Nitro for speed, and use checkpoints to respawn.</p><p><b>Desktop:</b> WASD / arrows, Shift/E for Nitro, Q launches into the air, H honks, P/Esc pauses.</p><p><b>Mobile:</b> use the on-screen buttons.</p><button id="howBack">BACK</button></div></div>
+<div id="pauseScreen" class="screen hidden"><div class="panel"><h2>PAUSED</h2><button id="resume">RESUME</button><button id="restart" class="secondary">RESTART</button><button id="quit" class="secondary">QUIT</button></div></div>
+<div id="finishScreen" class="screen hidden"><div class="panel"><h2 id="finishTitle">LEVEL COMPLETE</h2><p id="summary"></p><div id="stars" style="font-size:42px;color:#ffd43b"></div><div class="row"><button id="next">NEXT</button><button id="retry" class="secondary">RETRY</button><button id="finishQuit" class="secondary">MENU</button></div></div></div>
+<script>
+"use strict";
+/* === Save / settings === */
+const save={coins:0,best:{},upgrades:{engine:0,tires:0,suspension:0,nitro:0},bike:0,unlocked:[0],settings:{difficulty:"Normal",volume:.55,palette:"normal",gas:"W",brake:"S"}};
+function load(){try{let s=JSON.parse(localStorage.getItem("turboTrailSave"));if(s)Object.assign(save,s);save.upgrades=Object.assign({engine:0,tires:0,suspension:0,nitro:0},save.upgrades||{});save.settings=Object.assign(save.settings,{difficulty:"Normal",volume:.55,palette:"normal",gas:"W",brake:"S"})}catch(e){console.warn(e)}}load();
+function persist(){try{localStorage.setItem("turboTrailSave",JSON.stringify(save))}catch(e){console.warn(e)}}
+/* === Canvas and helpers === */
+const canvas=document.getElementById("game"),ctx=canvas.getContext("2d");let dpr=1,W=0,H=0;
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener("resize",resize);resize();
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>a+(b-a)*t,rnd=(a,b)=>a+Math.random()*(b-a);
+const fmt=t=>String(Math.floor(t/60)).padStart(2,"0")+":"+String(Math.floor(t%60)).padStart(2,"0");
+function show(id){document.getElementById(id).classList.remove("hidden")}function toast(t){let q=document.getElementById("toast");q.textContent=t;q.style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>q.style.opacity=0,1200)}
+/* === Audio === */
+const AudioSys={ctx:null,master:null,engine:null};
+function audioInit(){if(AudioSys.ctx)return;try{AudioSys.ctx=new(window.AudioContext||window.webkitAudioContext);AudioSys.master=AudioSys.ctx.createGain();AudioSys.master.gain.value=save.settings.volume;AudioSys.master.connect(AudioSys.ctx.destination)}catch(e){console.warn(e)}}
+function beep(f,d,type="sine",v=.1){if(!AudioSys.ctx)return;let c=AudioSys.ctx,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+d);o.connect(g).connect(AudioSys.master);o.start();o.stop(c.currentTime+d)}
+function startEngine(){audioInit();if(!AudioSys.engine&&AudioSys.ctx){let c=AudioSys.ctx,o=c.createOscillator(),g=c.createGain();o.type="sawtooth";o.frequency.value=45;g.gain.value=.025;o.connect(g).connect(AudioSys.master);o.start();AudioSys.engine={o,g}}}
+function honk(){if(!AudioSys.ctx)return;let c=AudioSys.ctx;for(let f of [310,370]){let o=c.createOscillator(),g=c.createGain();o.type="square";o.frequency.setValueAtTime(f,c.currentTime);o.frequency.linearRampToValueAtTime(f*.92,c.currentTime+.32);g.gain.setValueAtTime(.13,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.42);o.connect(g).connect(AudioSys.master);o.start();o.stop(c.currentTime+.42)}}
+/* === Levels / terrain === */
+const LEVELS=[{name:"Sunset Sprint",length:5200,seed:3,weather:"sunset",difficulty:1},{name:"Neon Canyon",length:6500,seed:7,weather:"night",difficulty:1.15},{name:"Storm Ridge",length:7600,seed:11,weather:"storm",difficulty:1.35},{name:"Lava Loop",length:9000,seed:17,weather:"lava",difficulty:1.5},{name:"Skyline Rush",length:10500,seed:23,weather:"sky",difficulty:1.7}];
+const BIKES=[{name:"Royal Enfield Classic",speed:1,grip:1,balance:1,color:"#184e3b",unlock:0},{name:"Raptor X",speed:1.14,grip:.94,balance:1.08,color:"#ff4fa3",unlock:1200},{name:"Volt GT",speed:1.26,grip:1.12,balance:.92,color:"#ffd43b",unlock:3000}];
+function hash(x,s){let n=Math.sin(x*.017+s*31)*43758.5453;return n-Math.floor(n)}
+function terrainAt(x,l){let s=l.seed,p=x/l.length;return 360+Math.sin(x*.0027+s)*58+Math.sin(x*.006+s*2)*22+Math.sin(x*.0011+s)*95*Math.min(1,p*2)+Math.sin(x*.018+s)*10*(.25+p)+(p>.2&&p<.22?Math.sin((p-.2)*Math.PI/.02)*65:0)}
+function slopeAt(x,l){return (terrainAt(x+2,l)-terrainAt(x-2,l))/4}
+function generate(l){let objects=[],coins=[],checkpoints=[1200,2800,4600].filter(x=>x<l.length);for(let x=700;x<l.length;x+=rnd(300,480)){let r=hash(x,l.seed);objects.push({x,type:r<.28?"rock":r<.48?"log":r<.66?"spikes":r<.82?"ramp":"platform",w:r<.82?85:130,h:r<.82?35:20,phase:r*9})}for(let x=300;x<l.length;x+=rnd(110,190)){let r=hash(x,l.seed);coins.push({x,y:terrainAt(x,l)-55-rnd(0,55),type:r<.12?"fuel":r>.9?"nitro":"coin",got:false})}coins.push({x:l.length*.55,y:terrainAt(l.length*.55,l)-145,type:"star",got:false});return{objects,coins,checkpoints}}
+/* === Input === */
+const keys={},touch={};addEventListener("keydown",e=>{if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault();keys[e.code||e.key]=true;if(e.code==="KeyQ")state.airRequested=true;if(e.code==="KeyH")state.hornRequested=true;if((e.code==="Escape"||e.code==="KeyP")&&state.playing)pause()});addEventListener("keyup",e=>keys[e.code||e.key]=false);
+document.querySelectorAll("[data-key]").forEach(b=>{let k=b.dataset.key;["pointerdown","pointerup","pointercancel","pointerleave"].forEach(ev=>b.addEventListener(ev,e=>{e.preventDefault();touch[k]=ev==="pointerdown";if(ev==="pointerdown"&&k==="KeyQ")state.airRequested=true;if(ev==="pointerdown"&&k==="KeyH")state.hornRequested=true}))});
+const down=k=>!!(keys[k]||touch[k]),gas=()=>down("ArrowUp")||down("Key"+save.settings.gas.toUpperCase()),brake=()=>down("ArrowDown")||down("Key"+save.settings.brake.toUpperCase());
+/* === Game state / physics === */
+const state={playing:false,paused:false,level:0,endless:false,time:0,score:0,coins:0,combo:1,stunt:0,distance:0,camX:0,shake:0,check:null,particles:[],bike:null,airRequested:false,hornRequested:false,hornCooldown:0};
+function reset(){state.bike={x:100,y:terrainAt(100,state.currentLevel)-80,vx:0,vy:0,angle:0,av:0,onGround:false,airTime:0,lastAngle:0,fuel:100,nitro:100,crashed:false,inv:0,airLift:0,airCooldown:0}}
+function startGame(level=0,endless=false){audioInit();startEngine();if(AudioSys.ctx?.state==="suspended")AudioSys.ctx.resume();state.level=level;state.endless=endless;state.playing=true;state.paused=false;state.time=state.score=state.coins=state.distance=0;state.combo=1;state.stunt=0;state.check=null;state.particles=[];state.currentLevel=endless?{name:"Endless",length:5000,seed:Math.floor(Math.random()*99),weather:"night",difficulty:1.35}:LEVELS[level];state.levelData=generate(state.currentLevel);reset();state.camX=0;document.querySelectorAll(".screen").forEach(x=>x.classList.add("hidden"));document.getElementById("hud").style.display="flex";document.getElementById("bars").style.display="block"}
+function pause(){if(!state.playing)return;state.paused=!state.paused;document.getElementById("pauseScreen").classList.toggle("hidden",!state.paused)}
+function quit(){state.playing=false;state.paused=false;document.getElementById("hud").style.display="none";document.getElementById("bars").style.display="none";show("main");document.getElementById("pauseScreen").classList.add("hidden")}
+function crash(){let b=state.bike;if(b.crashed||b.inv)return;b.crashed=true;state.shake=18;beep(70,.42,"sawtooth",.18);for(let i=0;i<35;i++)state.particles.push({x:b.x,y:b.y,vx:rnd(-130,130),vy:rnd(-220,-40),life:rnd(.25,.8),c:"#ffd43b",size:rnd(2,7)});setTimeout(()=>{if(!state.playing)return;let cp=state.check||100;state.bike={x:cp,y:terrainAt(cp,state.currentLevel)-90,vx:0,vy:0,angle:0,av:0,onGround:false,airTime:0,lastAngle:0,fuel:Math.max(35,state.bike.fuel),nitro:Math.max(35,state.bike.nitro),crashed:false,inv:1};state.camX=cp-120},850)}
+function finish(){if(!state.playing)return;state.playing=false;let l=state.currentLevel,best=save.best[l.name]||0,stars=state.coins>15?3:state.coins>7?2:1;if(!state.endless){if(!best||state.time<best){save.best[l.name]=state.time;persist()}save.coins+=state.coins;persist()}document.getElementById("finishTitle").textContent=state.endless?"RUN COMPLETE":"LEVEL COMPLETE";document.getElementById("summary").innerHTML=`Time: ${fmt(state.time)} · Coins: ${state.coins} · Score: ${Math.floor(state.score)}<br>Best: ${best?fmt(best):"--"}`;document.getElementById("stars").textContent="★".repeat(stars)+"☆".repeat(3-stars);document.getElementById("next").style.display=state.endless||state.level>=LEVELS.length-1?"none":"inline-block";show("finishScreen");document.getElementById("hud").style.display="none";document.getElementById("bars").style.display="none"}
+function fixed(dt){if(!state.playing||state.paused)return;let b=state.bike,l=state.currentLevel,bi=BIKES[save.bike],up=save.upgrades,diff={Easy:.82,Normal:1,Hard:1.18}[save.settings.difficulty],ground=terrainAt(b.x,l),slope=slopeAt(b.x,l),target=Math.atan2(slope,1);state.time+=dt;b.inv=Math.max(0,b.inv-dt);b.airLift=Math.max(0,b.airLift-dt);b.airCooldown=Math.max(0,b.airCooldown-dt);state.hornCooldown=Math.max(0,state.hornCooldown-dt);
+ if(state.hornRequested&&state.hornCooldown<=0){honk();state.hornCooldown=.55}state.hornRequested=false;
+ if(state.airRequested&&b.airCooldown<=0){b.airLift=.5;b.airCooldown=5;b.vy=-280;toast("AIR BOOST!")}state.airRequested=false;b.onGround=b.airLift<=0&&Math.abs(b.y-ground)<42&&b.vy>=-35;
+ if(b.onGround){b.y=lerp(b.y,ground-40,.45);b.vy=Math.min(0,b.vy);b.angle=lerp(b.angle,target,.24);b.av*=.72;let drive=(gas()?1:0)-(brake()?1:0);b.vx+=(190+up.engine*28)*bi.speed*drive/diff*dt;b.vx*=1-(.004+up.tires*.001)*dt*60;if(down("ShiftLeft")&&b.nitro>0&&gas()){b.vx+=360*dt;b.nitro-=28*dt}else b.nitro=Math.min(100,b.nitro+3*dt);b.vx=clamp(b.vx,-80,520*(1+up.engine*.05)*bi.speed)}
+ else{b.vy+=780*dt;b.airTime+=dt;let lean=(down("ArrowLeft")?-1:0)+(down("ArrowRight")?1:0);b.av+=lean*4.2*bi.balance*dt;b.angle+=b.av*dt;b.av*=.995;if(b.airLift>0)b.vy-=780*dt;if(down("ShiftLeft")&&b.nitro>0){b.vy-=120*dt;b.nitro-=22*dt}b.vx*=.999}
+ b.x+=b.vx*dt;b.y+=b.vy*dt;if(b.y>H+250||(!b.onGround&&Math.abs(b.angle)>Math.PI*1.7&&b.airTime>.7)||Math.abs(b.angle-target)>1.18&&b.onGround)crash();
+ let turn=((b.angle-b.lastAngle+Math.PI*3)%(Math.PI*2))-Math.PI;if(Math.abs(turn)>Math.PI*.75){state.stunt+=250;state.combo=Math.min(5,state.combo+.25);toast("FLIP!")}b.lastAngle=b.angle;if(b.airTime>.9&&b.onGround){state.stunt+=Math.floor(b.airTime*80)*state.combo;state.combo=Math.min(5,state.combo+.15);toast("AIR TIME");b.airTime=0}
+ state.distance=Math.max(0,b.x-100);state.score=state.distance*2+state.coins*100+state.stunt;
+ for(let c of state.levelData.coins)if(!c.got&&Math.abs(c.x-b.x)<35&&Math.abs(c.y-b.y)<45){c.got=true;if(c.type==="coin"){state.coins++;beep(880,.09,"sine",.12)}else if(c.type==="fuel"){b.fuel=Math.min(100,b.fuel+35);beep(440,.15,"triangle",.12)}else if(c.type==="nitro"){b.nitro=Math.min(100,b.nitro+40);beep(660,.15,"square",.12)}else{state.stunt+=500;toast("HIDDEN STAR!")}}
+ for(let o of state.levelData.objects){let oy=terrainAt(o.x,l);if(o.type!=="ramp"&&Math.abs(o.x-b.x)<o.w*.55&&b.y>oy-o.h-28&&b.y<oy+10)crash()}
+ for(let cp of state.levelData.checkpoints)if(b.x>cp&&(!state.check||state.check<cp)){state.check=cp;toast("CHECKPOINT")}
+ if(!state.endless&&b.x>=l.length-80)finish();if(state.endless&&b.x>l.length-500){state.currentLevel.length+=5000;state.levelData=generate(state.currentLevel)}
+ for(let p of state.particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=400*dt;p.life-=dt}state.particles=state.particles.filter(p=>p.life>0);state.camX=lerp(state.camX,b.x-220,.075);state.shake*=.9;if(AudioSys.engine){AudioSys.engine.o.frequency.value=45+Math.abs(b.vx)*2.2;AudioSys.engine.g.gain.value=.018+Math.min(.06,Math.abs(b.vx)*.001)}
+}
+/* === Rendering === */
+function render(){ctx.clearRect(0,0,W,H);drawBackground();if(state.playing)drawWorld();else drawPreview();updateHUD()}
+function drawBackground(){let l=state.currentLevel||LEVELS[0],g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,l.weather==="night"?"#020515":l.weather==="storm"?"#19212b":l.weather==="lava"?"#2a0505":"#251446");g.addColorStop(1,l.weather==="lava"?"#721b10":"#ff7b54");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.fillStyle="#ffd43b";ctx.beginPath();ctx.arc(W*.78,H*.22,55,0,7);ctx.fill();ctx.fillStyle="#10152f";ctx.beginPath();ctx.moveTo(0,H);for(let x=0;x<=W;x+=80)ctx.lineTo(x,H*.62+Math.sin(x*.013+state.camX*.0005)*80);ctx.lineTo(W,H);ctx.fill()}
+function drawWorld(){let b=state.bike,l=state.currentLevel,cam=state.camX,scale=clamp(W/1200,.72,1.25);ctx.save();ctx.translate(rnd(-state.shake,state.shake),rnd(-state.shake,state.shake));ctx.scale(scale,scale);ctx.translate(-cam,0);
+ // Ground and highway shoulder
+ ctx.beginPath();ctx.moveTo(cam-100,H+100);for(let x=Math.floor(cam/20)*20;x<cam+W/scale+100;x+=20)ctx.lineTo(x,terrainAt(x,l)+82);ctx.lineTo(cam+W/scale+100,H+100);ctx.closePath();let tg=ctx.createLinearGradient(0,300,0,H);tg.addColorStop(0,"#2d9363");tg.addColorStop(1,"#071f1a");ctx.fillStyle=tg;ctx.fill();
+ ctx.beginPath();ctx.moveTo(cam-100,H+100);for(let x=Math.floor(cam/20)*20;x<cam+W/scale+100;x+=20)ctx.lineTo(x,terrainAt(x,l)+24);ctx.lineTo(cam+W/scale+100,H+100);ctx.closePath();ctx.fillStyle="#9aa0a3";ctx.fill();
+ // Asphalt highway surface
+ ctx.beginPath();ctx.moveTo(cam-100,H+100);for(let x=Math.floor(cam/20)*20;x<cam+W/scale+100;x+=20)ctx.lineTo(x,terrainAt(x,l));ctx.lineTo(cam+W/scale+100,H+100);ctx.closePath();let road=ctx.createLinearGradient(0,300,0,H);road.addColorStop(0,"#4b5055");road.addColorStop(1,"#25292d");ctx.fillStyle=road;ctx.fill();
+ // Edge lines, lane markings, and rumble strips
+ ctx.strokeStyle="#f5f5e8";ctx.lineWidth=4;ctx.beginPath();for(let x=Math.floor(cam/20)*20;x<cam+W/scale+100;x+=20){let y=terrainAt(x,l);x===Math.floor(cam/20)*20?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.stroke();
+ ctx.strokeStyle="#ffd43b";ctx.lineWidth=3;ctx.setLineDash([22,18]);ctx.beginPath();for(let x=Math.floor(cam/20)*20;x<cam+W/scale+100;x+=20){let y=terrainAt(x,l)+20;x===Math.floor(cam/20)*20?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.stroke();ctx.setLineDash([]);
+ ctx.strokeStyle="#f5f5e8";ctx.lineWidth=3;ctx.setLineDash([38,28]);ctx.beginPath();for(let x=Math.floor(cam/20)*20;x<cam+W/scale+100;x+=20){let y=terrainAt(x,l)+42;x===Math.floor(cam/20)*20?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.stroke();ctx.setLineDash([]);
+ ctx.strokeStyle="#e7e3d4";ctx.lineWidth=5;ctx.beginPath();for(let x=Math.floor(cam/20)*20;x<cam+W/scale+100;x+=20){let y=terrainAt(x,l)+63;x===Math.floor(cam/20)*20?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.stroke();
+ // Guardrail
+ ctx.strokeStyle="#c7cdd1";ctx.lineWidth=5;ctx.beginPath();for(let x=Math.floor(cam/20)*20;x<cam+W/scale+100;x+=20){let y=terrainAt(x,l)-10;x===Math.floor(cam/20)*20?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.stroke();
+ for(let x=Math.floor(cam/90)*90;x<cam+W/scale+100;x+=90){ctx.strokeStyle="#adb5ba";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,terrainAt(x,l)-10);ctx.lineTo(x,terrainAt(x,l)+22);ctx.stroke()}
+ // Highway signs
+ for(let x=Math.floor(cam/700)*700+350;x<cam+W/scale+100;x+=700){let y=terrainAt(x,l)-95;ctx.fillStyle="#0b6738";ctx.fillRect(x-55,y-38,110,50);ctx.strokeStyle="#fff";ctx.lineWidth=3;ctx.strokeRect(x-55,y-38,110,50);ctx.fillStyle="#fff";ctx.font="bold 15px sans-serif";ctx.textAlign="center";ctx.fillText("TURBO HWY",x,y-8)}
+ for(let o of state.levelData.objects){if(o.x<cam-150||o.x>cam+W/scale+150)continue;let y=terrainAt(o.x,l);ctx.save();ctx.translate(o.x,y);ctx.fillStyle=o.type==="rock"?"#69717d":o.type==="log"?"#874a24":o.type==="spikes"?"#ff4fa3":"#34e7ff";if(o.type==="spikes"){for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(-40+i*19,0);ctx.lineTo(-31+i*19,-35);ctx.lineTo(-22+i*19,0);ctx.fill()}}else ctx.fillRect(-o.w/2,-o.h,o.w,o.h);ctx.restore()}
+ for(let c of state.levelData.coins){if(c.got||c.x<cam-60||c.x>cam+W/scale+60)continue;ctx.save();ctx.translate(c.x,c.y);ctx.fillStyle=c.type==="coin"?"#ffd43b":c.type==="star"?"#ff4fa3":"#34e7ff";ctx.beginPath();ctx.arc(0,0,c.type==="coin"?13:18,0,7);ctx.fill();ctx.restore()}
+ drawBike(b);for(let p of state.particles){ctx.globalAlpha=clamp(p.life*2,0,1);ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,p.size,p.size)}ctx.globalAlpha=1;ctx.restore()}
+function drawBike(b){
+ ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.angle);
+ // Classic spoked wheels and chrome fenders
+ for(let wheelX of [-30,30]){
+  ctx.strokeStyle="#111";ctx.lineWidth=7;ctx.beginPath();ctx.arc(wheelX,14,18,0,7);ctx.stroke();
+  ctx.strokeStyle="#c9d0d5";ctx.lineWidth=2;ctx.beginPath();ctx.arc(wheelX,14,12,0,7);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(wheelX-11,14);ctx.lineTo(wheelX+11,14);ctx.moveTo(wheelX,3);ctx.lineTo(wheelX,25);ctx.stroke();
+  ctx.strokeStyle="#dbe3e8";ctx.lineWidth=4;ctx.beginPath();ctx.arc(wheelX,10,22,Math.PI*.95,Math.PI*2.05);ctx.stroke();
+ }
+ // Frame and engine
+ ctx.strokeStyle="#d9e1e5";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-30,10);ctx.lineTo(-10,-18);ctx.lineTo(22,10);ctx.lineTo(-30,10);ctx.moveTo(-10,-18);ctx.lineTo(27,-18);ctx.stroke();
+ ctx.fillStyle="#191b1d";ctx.fillRect(-17,-11,26,20);
+ ctx.fillStyle="#b6bec3";ctx.fillRect(-13,-8,18,13);
+ ctx.fillStyle="#dce3e6";ctx.fillRect(-6,-5,11,7);
+ // Classic rounded fuel tank and badge
+ ctx.fillStyle=BIKES[save.bike].color;ctx.beginPath();ctx.moveTo(-24,-18);ctx.bezierCurveTo(-19,-36,12,-39,25,-23);ctx.bezierCurveTo(31,-15,24,-7,17,-5);ctx.lineTo(-20,-5);ctx.bezierCurveTo(-29,-7,-30,-13,-24,-18);ctx.fill();
+ ctx.strokeStyle="#dbe3e8";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-20,-27);ctx.quadraticCurveTo(1,-33,21,-26);ctx.stroke();
+ ctx.fillStyle="#dce3e6";ctx.font="bold 9px sans-serif";ctx.textAlign="center";ctx.fillText("RE",-2,-18);
+ // Seat, handlebars, headlamp and exhaust
+ ctx.fillStyle="#111";ctx.beginPath();ctx.ellipse(2,-37,23,5,-.08,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle="#dbe3e8";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(17,-20);ctx.lineTo(35,-34);ctx.lineTo(45,-34);ctx.stroke();
+ ctx.fillStyle="#fff4bd";ctx.beginPath();ctx.arc(45,-36,7,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#dbe3e8";ctx.lineWidth=3;ctx.stroke();
+ ctx.strokeStyle="#dbe3e8";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-10,7);ctx.quadraticCurveTo(18,27,44,20);ctx.stroke();
+ // Upright rider
+ ctx.fillStyle="#ffd43b";ctx.beginPath();ctx.arc(-7,-49,13,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#111";ctx.fillRect(-17,-57,26,7);
+ ctx.fillStyle="#ff4fa3";ctx.beginPath();ctx.moveTo(-15,-38);ctx.lineTo(12,-38);ctx.lineTo(22,-17);ctx.lineTo(4,-14);ctx.lineTo(-20,-29);ctx.closePath();ctx.fill();
+ ctx.strokeStyle="#ff4fa3";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(10,-31);ctx.lineTo(36,-35);ctx.stroke();
+ ctx.restore()
+}
+function drawPreview(){ctx.fillStyle="#34e7ff";ctx.font="900 54px system-ui";ctx.fillText("TURBO TRAIL",50,90);ctx.fillStyle="#ffd43b";ctx.font="20px system-ui";ctx.fillText("NEON BIKE RACING",54,125);ctx.save();ctx.translate(W*.65,H*.58);ctx.rotate(Math.sin(performance.now()/1000)*.08);drawBike({x:0,y:0,angle:0});ctx.restore()}
+function updateHUD(){if(!state.playing)return;let b=state.bike;document.getElementById("speed").textContent=Math.floor(Math.abs(b.vx)*.45)+" KM/H";document.getElementById("distance").textContent=Math.floor(state.distance)+"m";document.getElementById("coins").textContent="COINS "+state.coins;document.getElementById("timer").textContent=fmt(state.time);document.getElementById("score").textContent="SCORE "+Math.floor(state.score);document.getElementById("combo").textContent="x"+state.combo.toFixed(1);document.getElementById("fuelFill").style.width=b.fuel+"%";document.getElementById("nitroFill").style.width=b.nitro+"%"}
+/* === UI === */
+function buildLevels(){let q=document.getElementById("levelList");q.innerHTML="";LEVELS.forEach((l,i)=>{let b=document.createElement("button");b.textContent=l.name+(save.best[l.name]?" ★":"");b.onclick=()=>startGame(i,false);q.appendChild(b)});let e=document.createElement("button");e.textContent="ENDLESS";e.onclick=()=>startGame(0,true);q.appendChild(e)}
+function buildGarage(){let q=document.getElementById("bikeList"),u=document.getElementById("upgradeList");q.innerHTML="";u.innerHTML="";BIKES.forEach((b,i)=>{let x=document.createElement("button");x.textContent=b.name+(save.unlocked.includes(i)?"":" - "+b.unlock);x.onclick=()=>{if(save.unlocked.includes(i)){save.bike=i;persist();buildGarage()}else if(save.coins>=b.unlock){save.coins-=b.unlock;save.unlocked.push(i);save.bike=i;persist();buildGarage()}};q.appendChild(x)});["engine","tires","suspension","nitro"].forEach(k=>{let x=document.createElement("button"),lv=save.upgrades[k],cost=250*(lv+1);x.textContent=k.toUpperCase()+" LV"+lv+" - "+cost;x.onclick=()=>{if(save.coins>=cost&&lv<5){save.coins-=cost;save.upgrades[k]++;persist();buildGarage()}};u.appendChild(x)});document.getElementById("coinBank").textContent="BANK: "+save.coins+" COINS"}
+function open(id){document.querySelectorAll(".screen").forEach(x=>x.classList.add("hidden"));show(id)}
+document.getElementById("play").onclick=()=>startGame(0,false);document.getElementById("levels").onclick=()=>{buildLevels();open("levelScreen")};document.getElementById("garage").onclick=()=>{buildGarage();open("garageScreen")};document.getElementById("settings").onclick=()=>open("settingsScreen");document.getElementById("how").onclick=()=>open("howScreen");
+["levelBack","garageBack","settingsBack","howBack"].forEach(id=>document.getElementById(id).onclick=()=>open("main"));document.getElementById("settingsBack").onclick=()=>{save.settings.difficulty=document.getElementById("difficulty").value;save.settings.volume=+document.getElementById("volume").value;save.settings.palette=document.getElementById("palette").value;save.settings.gas=document.getElementById("gasKey").value||"W";save.settings.brake=document.getElementById("brakeKey").value||"S";persist();if(AudioSys.master)AudioSys.master.gain.value=save.settings.volume;document.body.classList.toggle("colorblind",save.settings.palette==="cb");open("main")};
+document.getElementById("resume").onclick=pause;document.getElementById("restart").onclick=()=>startGame(state.level,state.endless);document.getElementById("quit").onclick=quit;document.getElementById("retry").onclick=()=>startGame(state.level,state.endless);document.getElementById("next").onclick=()=>startGame(Math.min(state.level+1,LEVELS.length-1),false);document.getElementById("finishQuit").onclick=()=>{document.getElementById("finishScreen").classList.add("hidden");quit()};
+document.getElementById("difficulty").value=save.settings.difficulty;document.getElementById("volume").value=save.settings.volume;document.getElementById("palette").value=save.settings.palette;document.getElementById("gasKey").value=save.settings.gas;document.getElementById("brakeKey").value=save.settings.brake;document.body.classList.toggle("colorblind",save.settings.palette==="cb");document.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>beep(520,.08,"square",.07)));
+/* === Fixed timestep loop === */
+let last=performance.now(),acc=0,step=1/60;function loop(now){let f=Math.min(.1,(now-last)/1000);last=now;acc+=f;while(acc>=step){fixed(step);acc-=step}render();requestAnimationFrame(loop)}addEventListener("blur",()=>{if(state.playing&&!state.paused)pause()});document.addEventListener("visibilitychange",()=>{if(document.hidden&&state.playing&&!state.paused)pause()});requestAnimationFrame(loop);
+try{if(!localStorage.getItem("turboTrailTutorial")){setTimeout(()=>toast("WASD / ARROWS · SHIFT NITRO"),1200);localStorage.setItem("turboTrailTutorial","1")}}catch(e){console.warn(e)}
+</script>
+</body>
+</html>
